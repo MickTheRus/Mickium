@@ -20,6 +20,8 @@
     config = {
       permittedInsecurePackages = [
         "ventoy-1.1.18"
+        # 2026-11-28: CVE-2026-111497/114938, nixpkgs#590447. Drop once fixed.
+        "rider-2026.2.4"
       ];
       allowUnfree = true;
       allowBroken = false;
@@ -33,12 +35,12 @@
             # Hyprland 0.56.2; bump it alongside Hyprland.
             split-monitor-workspaces = prev.hyprlandPlugins.mkHyprlandPlugin {
               pluginName = "split-monitor-workspaces";
-              version = "1.2.0-unstable-2026-07-27";
+              version = "1.2.0-unstable-2026-10-31";
               src = prev.fetchFromGitHub {
                 owner = "zjeffer";
                 repo = "split-monitor-workspaces";
-                rev = "b28df0d0df6bc8b07389552c38f645bbba13008b";
-                hash = "sha256-uwkgqUhX3+t0KjzlC8IkvGYEk65SfI4syHBmI8yYXAI=";
+                rev = "23f9b1125c0a8c17d473bd4e3dab128f9b9d90a4";
+                hash = "sha256-lup85KjDGFXFbaUGaFp2JxhhMKr32iE/pXOqIkht6Cw=";
               };
               nativeBuildInputs = [prev.meson prev.ninja];
               buildInputs = [prev.lua5_5];
