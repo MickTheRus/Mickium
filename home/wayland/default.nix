@@ -23,6 +23,7 @@
     hyprlock
     gtklock
     equibop
+    signal-desktop
     wl-screenrec
     wl-clipboard
   ];

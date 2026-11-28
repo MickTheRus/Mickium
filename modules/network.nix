@@ -69,7 +69,9 @@ in {
           '';
         }
       ];
-      wifi.powersave = true;
+      # Off: the RTL8822CE shares its antenna with Bluetooth, and Wi-Fi
+      # power-save bursts make A2DP earbuds stutter.
+      wifi.powersave = false;
     };
 
     # UFW-style default deny inbound policy with explicit service openings.

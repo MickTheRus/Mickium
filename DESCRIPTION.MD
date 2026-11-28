@@ -145,6 +145,8 @@ Nix daemon and flake settings:
   root-driven rebuilds can evaluate the flake.
 - Permits the exact insecure `ventoy` version nixpkgs currently ships. Bump the
   version string when nixpkgs bumps ventoy, or evaluation fails.
+- Also permits `rider-2026.2.4` (CVE-2026-111497/114938, nixpkgs#590447),
+  added 2026-11-28. Remove it once nixpkgs ships a fixed Rider.
 - One overlay: adds `hyprlandPlugins.split-monitor-workspaces`, which is not
   in nixpkgs (see "Hyprland Version and Plugin").
 - `system.autoUpgrade` rebuilds daily from the local checkout
@@ -164,6 +166,9 @@ Networking:
 
 - Enables NetworkManager.
 - Uses randomized Wi-Fi MACs.
+- Wi-Fi power saving is off (`wifi.powersave = false`). Altar's RTL8822CE
+  shares its antenna between Wi-Fi and Bluetooth, and power-save bursts made
+  A2DP earbuds stutter.
 - Uses systemd-resolved, which forwards all lookups to the local
   `dnscrypt-proxy` (`DNS=127.0.0.1`). NetworkManager runs with `dns = "none"`
   (forced, since the resolved module sets it) so DHCP/router DNS is not pushed
@@ -373,8 +378,8 @@ Host-specific monitor layouts live here:
 
 ### Hyprland Version and Plugin
 
-Hyprland comes straight from main `nixpkgs` (0.56.2 as of the 2026-10-20
-lock). Per-monitor workspaces use the C++ build of
+Hyprland comes straight from main `nixpkgs` (0.57.2 as of the 2026-11-28
+lock; plugin pinned to `23f9b11`). Per-monitor workspaces use the C++ build of
 [split-monitor-workspaces](https://github.com/zjeffer/split-monitor-workspaces),
 packaged in the `modules/nix.nix` overlay with
 `hyprlandPlugins.mkHyprlandPlugin` (meson + ninja, `lua5_5`). It was
@@ -406,6 +411,8 @@ plugin {
 
 Keybinds (`conf/keybinds.conf`) use `split-workspace` and
 `split-movetoworkspace`. Waybar scroll uses `split-cycleworkspaces`.
+Super+Shift+L and Super+Alt+L both lock the screen (`loginctl lock-session`);
+Super+Shift+L used to move the window right, so that move has no binding now.
 
 Validate config changes against the built Hyprland before rebooting:
 
@@ -691,7 +698,12 @@ Notable tools:
   `home/programs/radio.nix` adds launchers (`rt-thd75`, `rt-dmr6x2pro`,
   `rt-atd578`), menu entries and file associations for `.THD75`/`.d75`,
   `.DMR6X2Pro` and `.ATD578`. Only the TH-D75 has been tested against a radio.
-- Radio/APRS/serial/mesh: `direwolf`, YAAC, `gpsbabel`, MeshCore CLI,
+  `rt-thd75` also waits up to 60 s for the radio (`/dev/serial/by-id/usb-JVCKENWOOD_TH-D75-*`),
+  sends a notification if it is missing, and points Wine's `Com3` at the real
+  tty before starting, so it no longer depends on `ttyACM0` being the right
+  name. Opening a saved file or setting `RT_NO_RADIO=1` skips the wait for
+  offline editing.
+- Radio/APRS/serial/mesh: `direwolf`, `chirp` (radio programming), YAAC, `gpsbabel`, MeshCore CLI,
   Meshtastic tools, and serial helpers such as `cutecom`. `ax25-tools` is
   commented out in `home/programs/packages.nix`: it fails to build in nixpkgs
   2026-10-20 because `linux/hdlcdrv.h` is gone from the kernel headers.

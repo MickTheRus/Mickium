@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }: let
@@ -9,13 +10,17 @@
   wine = pkgs.wineWow64Packages.stableFull;
 
   # module: RadioEngine_V5.exe /m: name, dir: folder under C:\RT Systems V5,
-  # ext: RT data file extension, mime: custom MIME type for that extension.
+  # ext: RT data file extension, mime: custom MIME type for that extension,
+  # com/usbId (optional): Wine COM port and /dev/serial/by-id glob used to find
+  # the cable, so the launcher can wait for the radio and map the port to it.
   radios = [
     {
       id = "rt-thd75";
       title = "RT Systems TH-D75";
       dir = "Kenwood\\THD75_V5";
       module = "THD75RadioData";
+      com = "Com3";
+      usbId = "usb-JVCKENWOOD_TH-D75-*";
       exts = ["THD75" "d75"];
       mime = "application/x-rtsystems-thd75";
     }
@@ -41,10 +46,34 @@
   launcher = radio:
     pkgs.writeShellApplication {
       name = radio.id;
-      runtimeInputs = [wine];
+      runtimeInputs = [wine pkgs.libnotify];
       text = ''
         export WINEPREFIX="${prefix}"
         export WINEDEBUG=-all
+        ${lib.optionalString (radio ? usbId) ''
+          # Opening a saved file is offline editing, so only wait for the radio
+          # when starting blank. RT_NO_RADIO=1 skips the wait too.
+          if [ $# -eq 0 ] && [ -z "''${RT_NO_RADIO:-}" ]; then
+            dev=""
+            notified=""
+            for _ in $(seq 60); do
+              for f in /dev/serial/by-id/${radio.usbId}; do
+                [ -e "$f" ] && dev="$(readlink -f "$f")"
+              done
+              [ -n "$dev" ] && break
+              if [ -z "$notified" ]; then
+                notify-send -a "${radio.title}" "Radio not detected" "Plug in the USB cable, power it on and set USB Function to COM."
+                notified=1
+              fi
+              sleep 1
+            done
+            if [ -z "$dev" ]; then
+              echo "${radio.title}: no radio detected" >&2
+              exit 1
+            fi
+            wine reg add 'HKLM\Software\Wine\Ports' /v ${radio.com} /d "$dev" /f >/dev/null
+          fi
+        ''}
         cd "$WINEPREFIX/drive_c/RT Systems V5/${builtins.replaceStrings ["\\"] ["/"] radio.dir}"
         if [ $# -gt 0 ]; then
           exec wine RadioEngine_V5.exe "/m:${radio.module}" "$(winepath -w "$1")"
