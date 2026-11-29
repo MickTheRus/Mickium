@@ -1,0 +1,8 @@
+[pyprland]
+plugins = ["scratchpads"]
+
+[scratchpads.terminal]
+command = "systemd-run --user --scope --collect --quiet kitty --class kitty-scratchpad"
+class = "kitty-scratchpad"
+animation = "fromTop"
+unfocus = "hide"

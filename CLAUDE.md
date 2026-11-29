@@ -16,11 +16,11 @@ builds three hosts plus the Home Manager environment for user `mick`.
 flake.nix          inputs, dev shell, formatter, nixosConfigurations
 hosts/default.nix  host wiring (maxwell, altar, wortox) + per-host extras
 hosts/<Host>/      hardware-configuration.nix per machine
-modules/           shared NixOS modules (nix.nix holds the overlay + autoUpgrade)
+modules/           shared NixOS modules (nix.nix holds Nix settings + autoUpgrade)
 home/              Home Manager for mick (wayland/, programs/, shell/, security/)
 ```
 
-Hyprland config is native hyprlang in `home/wayland/hypr-config/`, installed
+Hyprland config is native Lua in `home/wayland/hypr-config/`, installed
 by Home Manager. Edit the repo copy, never `~/.config/hypr`.
 
 ## Hosts and Naming
@@ -49,8 +49,8 @@ doas nixos-rebuild switch --flake ~/Mickium#altar
 # Over SSH, stage for next boot instead (see rule 2).
 doas nixos-rebuild boot --flake ~/Mickium#altar
 
-# Validate Hyprland config with the built Hyprland. Ignore "Invalid dispatcher split-…".
-Hyprland --verify-config -c ~/.config/hypr/hyprland.conf
+# Validate the installed Lua config with the built Hyprland.
+Hyprland --verify-config -c ~/.config/hypr/hyprland.lua
 
 nix fmt                          # alejandra
 nix develop -c statix check .
@@ -74,10 +74,9 @@ These all come from real breakage. See "Known Sharp Edges" in
 4. **Hyprland must come from main nixpkgs.** A separate Hyprland pin brings an
    older `libgbm` than the system Mesa driver, and Hyprland aborts with "Couldn't
    open a GBM device", which drops back to Ly.
-5. **Keep the plugin pinned to the right Hyprland.** split-monitor-workspaces
-   (`modules/nix.nix` overlay) must use the plugin commit that its
-   `hyprpm.toml` lists for the nixpkgs Hyprland version (the second hash of
-   the pair). Bump it whenever Hyprland moves.
+5. **Keep the workspace Lua package compatible with Hyprland.** Pin
+   split-monitor-workspaces in `home/wayland/hyprland.nix` to a commit from
+   the release branch for the nixpkgs Hyprland minor version.
 6. **Ask before activating anything on a machine.** Building and evaluating
    is fine. Switching, booting a new default, or rebooting is Mick's call.
 7. **Keep the docs current.** Any functional change updates `DESCRIPTION.MD`

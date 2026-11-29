@@ -7,8 +7,15 @@ BACK="󰌍  Back"
 monitors_json() { hyprctl monitors all -j 2>/dev/null; }
 
 apply() {
-    local out
-    out=$(hyprctl keyword monitor "$1" 2>&1)
+    local name mode position scale spec out
+    IFS=, read -r name mode position scale <<< "$1"
+    spec=$(jq -nr --arg name "$name" --arg mode "$mode" --arg position "$position" --arg scale "$scale" '
+        if $mode == "disable" then
+            "{ output = \($name | @json), disabled = true }"
+        else
+            "{ output = \($name | @json), mode = \($mode | @json), position = \($position | @json), scale = \($scale | @json) }"
+        end')
+    out=$(hyprctl eval "hl.monitor($spec)" 2>&1)
     [[ "$out" == "ok" ]] || notify-send "Monitors" "${out:-Failed to apply: $1}"
 }
 

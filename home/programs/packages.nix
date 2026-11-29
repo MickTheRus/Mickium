@@ -7,7 +7,7 @@
 
   yaac = pkgs.stdenvNoCC.mkDerivation {
     pname = "yaac";
-    version = "2026-09-04";
+    version = "2026-11-15";
 
     # Upstream only ever serves the latest YAAC.zip from this URL, so the hash
     # goes stale whenever it releases. To bump: set `version` to the file's
@@ -15,7 +15,7 @@
     # and take the new hash from `nix-prefetch-url` + `nix hash convert`.
     src = pkgs.fetchurl {
       url = "https://downloads.sourceforge.net/project/yetanotheraprsc/YAAC.zip";
-      hash = "sha256-pWxAN9E4TjmSkKECTjsteBolEldxVSgofbg6GUKdXV8=";
+      hash = "sha256-vIlcC+oD/SEj/8nUUCNmNqhwXlTB+j+PQsgf1c3epv0=";
     };
 
     dontUnpack = true;
@@ -64,7 +64,7 @@
 
   meshcore-cli = py.buildPythonPackage {
     pname = "meshcore-cli";
-    version = "1.6.6";
+    version = "1.6.10";
     pyproject = true;
 
     src = inputs.meshcore-cli;

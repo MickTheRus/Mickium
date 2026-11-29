@@ -82,7 +82,7 @@ docs/           Maintenance notes, cleanup rationale and screenshots
 | `security.nix` | doas, PAM U2F / YubiKey login, fail2ban, `dnscrypt-proxy`, GNOME Keyring |
 | `bluetooth.nix` | BlueZ tuned for Xbox controllers |
 | `containers.nix` | Podman (Docker-compatible), libvirt / QEMU / KVM with unprivileged guests |
-| `nix.nix` | Nix settings, overlays, garbage collection, auto-upgrade |
+| `nix.nix` | Nix settings, garbage collection, auto-upgrade |
 
 ### Home Manager (`home/`)
 
@@ -106,7 +106,7 @@ docs/           Maintenance notes, cleanup rationale and screenshots
   suspend-then-hibernate.
 
 Some tools keep their native config language because it reads better that
-way. Hyprland config lives in `home/wayland/hypr-config/`. It is still
+way. Hyprland's Lua config lives in `home/wayland/hypr-config/`. It is
 installed by Home Manager, so edit the repo copy, not `~/.config/hypr`.
 
 ## Applications

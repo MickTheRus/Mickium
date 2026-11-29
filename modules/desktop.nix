@@ -13,6 +13,8 @@
       # runs the real Hyprland through capsh with ambient capabilities cleared.
       postBuild = ''
         rm -rf "$out/share/systemd"
+        # 0.57 adds lib/systemd/user -> ../../share/systemd/user, now dangling.
+        rm -rf "$out/lib/systemd"
 
         rm "$out/bin/Hyprland"
         makeBinaryWrapper ${pkgs.libcap}/bin/capsh "$out/bin/Hyprland" \

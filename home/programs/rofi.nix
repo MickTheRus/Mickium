@@ -60,7 +60,7 @@
         wallpaper_path="$HOME/.config/hypr/Wallpaper.jpeg"
         mkdir -p "$HOME/.cache"
 
-        # autostart.conf starts awww-daemon at the same time; give it a moment
+        # autostart.lua starts awww-daemon at the same time; give it a moment
         # before launching a second one, which would crash on the bound socket.
         for _ in $(seq 1 25); do
             awww query >/dev/null 2>&1 && break

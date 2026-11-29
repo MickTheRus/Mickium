@@ -22,8 +22,7 @@ Manager layout, intentional weirdness, and operational gotchas.
 
 The repo is split into three main layers:
 
-- `flake.nix` wires inputs, formatter/dev shell, and host outputs. The
-  nixpkgs overlay lives in `modules/nix.nix`.
+- `flake.nix` wires inputs, formatter/dev shell, and host outputs.
 - `hosts/` declares concrete machines and their hardware configs.
 - `modules/` defines shared NixOS system behavior.
 - `home/` defines the `mick` Home Manager environment.
@@ -147,8 +146,6 @@ Nix daemon and flake settings:
   version string when nixpkgs bumps ventoy, or evaluation fails.
 - Also permits `rider-2026.2.4` (CVE-2026-111497/114938, nixpkgs#590447),
   added 2026-11-28. Remove it once nixpkgs ships a fixed Rider.
-- One overlay: adds `hyprlandPlugins.split-monitor-workspaces`, which is not
-  in nixpkgs (see "Hyprland Version and Plugin").
 - `system.autoUpgrade` rebuilds daily from the local checkout
   (`/home/mick/Mickium#<lowercased hostName>`) with `upgrade = false` and
   `operation = "boot"`. It honours the committed `flake.lock` and does not
@@ -367,62 +364,43 @@ Main files:
 - `home/wayland/waybar.nix` and `home/wayland/waybar-config/`: Waybar (see
   "Waybar (BlackNode-based)" below).
 
-Hyprland config is generated into a host-specific store-built directory, then
-linked into `~/.config/hypr`. Edit the repo source, not the generated target.
+Home Manager generates `~/.config/hypr/hyprland.lua` and links the companion
+Lua modules into the same directory. Edit the source in
+`home/wayland/hypr-config/`. Hypridle and Hyprlock retain their own `.conf` files.
+Pyprland provides the Super+P terminal scratchpad using `~/.config/pypr/config.toml`.
+
+Before the first activation, if `~/.config/hypr/hyprland.lua` is an unmanaged
+file from Hyprland's default setup, move it to a backup path so Home Manager
+can link its generated config.
 
 Host-specific monitor layouts live here:
 
-- `home/wayland/hypr-config/monitors/Altar.conf`
-- `home/wayland/hypr-config/monitors/Maxwell.conf`
-- `home/wayland/hypr-config/monitors/default.conf`
+- `home/wayland/hypr-config/monitors/Altar.lua`
+- `home/wayland/hypr-config/monitors/Maxwell.lua`
+- `home/wayland/hypr-config/monitors/default.lua`
 
 ### Hyprland Version and Plugin
 
 Hyprland comes straight from main `nixpkgs` (0.57.2 as of the 2026-11-28
-lock; plugin pinned to `23f9b11`). Per-monitor workspaces use the C++ build of
-[split-monitor-workspaces](https://github.com/zjeffer/split-monitor-workspaces),
-packaged in the `modules/nix.nix` overlay with
-`hyprlandPlugins.mkHyprlandPlugin` (meson + ninja, `lua5_5`). It was
-switched from `hyprsplit` on 2026-10-21 because hyprsplit stopped at Hyprland
-0.54.3/0.55.4 and does not build on 0.56.
+lock). Per-monitor workspaces use the
+[split-monitor-workspaces Lua package](https://github.com/zjeffer/split-monitor-workspaces).
+`home/wayland/hyprland.nix` adds the pinned package's store directory to
+Lua's module search path. When the Hyprland minor version changes, update
+the package's `rev` and `hash` from its matching release branch.
 
-Pinning rule: the plugin `rev` must be the plugin commit that the repo's
-`hyprpm.toml` lists for the Hyprland version nixpkgs ships. Entries are
-`[hyprland_commit, plugin_commit]`, and the *second* hash is the one to use.
-After a `nix flake update` that bumps Hyprland, look up the new pin, update
-`rev`/`hash`/`version`, and rebuild. If a newer Hyprland has no pin yet, hold
-nixpkgs back rather than reintroducing a separate Hyprland pin (see the Mesa
-sharp edge below).
-
-Upstream deprecated the C++ plugin in favour of a Lua package. The Lua
-package does not support Home Manager config yet (issue #293), and this repo
-still uses hyprlang (`configType = "hyprlang"`), so stay on the C++ plugin.
-
-Config in `home/wayland/hypr-config/hyprland.conf`:
-
-```text
-plugin {
-    split-monitor-workspaces {
-        count = 10
-        enable_persistent_workspaces = 1
-    }
-}
-```
-
-Keybinds (`conf/keybinds.conf`) use `split-workspace` and
-`split-movetoworkspace`. Waybar scroll uses `split-cycleworkspaces`.
+`hyprland.lua` enables ten persistent workspaces per monitor.
+`conf/keybinds.lua` uses the package API to focus and move windows between
+them. Waybar scroll cycles through the current monitor's workspaces via
+`hyprctl eval`. Super+Shift+V toggles floating for the windows currently
+on the active workspace.
 Super+Shift+L and Super+Alt+L both lock the screen (`loginctl lock-session`);
 Super+Shift+L used to move the window right, so that move has no binding now.
 
 Validate config changes against the built Hyprland before rebooting:
 
 ```sh
-Hyprland --verify-config -c ~/.config/hypr/hyprland.conf
+Hyprland --verify-config -c ~/.config/hypr/hyprland.lua
 ```
-
-The validator does not load plugins, so "Invalid dispatcher split-…" errors
-are expected. Anything else is real. Hyprland 0.56 removed
-`dwindle:pseudotile`, and `layerrule = ignore_alpha` takes a number.
 
 ### Wallpaper
 
@@ -442,7 +420,7 @@ Home Manager links it to:
 
 The wallpaper helper still has an old filename in the Rofi module, but it uses
 `awww` internally. If wallpaper is blank, check that `awww-daemon` is running
-and that `~/.config/hypr/Wallpaper.jpeg` exists. `autostart.conf` starts
+and that `~/.config/hypr/Wallpaper.jpeg` exists. `autostart.lua` starts
 `awww-daemon` and the helper script together, so the script waits up to five
 seconds for the first daemon before starting one itself; otherwise the second
 daemon crashed on the bound socket and dumped core at every login.
@@ -514,18 +492,18 @@ Changes from upstream:
 
 `home/programs/rofi-control/` is a set of rofi menus ported from BlackNode
 (github.com/zhaleff/BlackNode, MIT), installed to `~/.config/rofi/control/` by
-`home/programs/rofi.nix` and opened with Super+Shift+E (`$control` in
-`hyprland.conf`; the old emoji menu, its plugin need and its keybind were
-removed). `scripts/launcher.sh` lists the menus: WiFi, Bluetooth, Audio, Music,
+`home/programs/rofi.nix` and opened with Super+Shift+E. The old emoji menu,
+its plugin need and its keybind were removed. `scripts/launcher.sh` lists the
+menus: WiFi, Bluetooth, Audio, Music,
 Monitor, Keyboard Layout, Screenshots, Record Screen, and four entries that open
 this config's own menus (Clipboard, Wallpaper, Session). Every submenu has a Back
 entry that returns to the launcher.
 
 Changes from upstream: screenshots are saved to `~/Pictures/Screenshots` and
 copied to the clipboard (upstream needs `satty`); the keyboard menu lists the
-layouts from `kb_layout` in `hyprland.conf` (`us,ru`); the Monitor menu has no
-`monitor.lua` entry; Record Screen had a typo on its first line and needs
-`wf-recorder`, now installed; and the colours come from `colors.rasi`, a fixed
+layouts from `kb_layout` in `hyprland.lua` (`us,ru`); the Monitor menu applies
+changes through the Hyprland Lua API; Record Screen needs `wf-recorder`,
+now installed; and the colours come from `colors.rasi`, a fixed
 Catppuccin Mocha palette with a maroon accent (upstream generates it with
 matugen). Not ported: Pomodoro (needs `pomodoro-cli`, not in nixpkgs, and was
 dropped), Notification (dunst), Reload, Bookmarks, Shortcuts, What's New
@@ -541,6 +519,12 @@ menus use, and `submenu-bottom.rasi` is a horizontal strip at the bottom of the
 screen (Screenshots and Music). BlackNode also has `wallselect.rasi`, a
 full-width row of large wallpaper thumbnails; it is not installed, because the
 existing wallpaper menu (`rofi/menus/swww.sh`) does that job.
+
+Blur: rofi 2.x on Wayland draws its window inside a transparent layer surface
+that can be as large as the output, so the `rofi` layer rule in
+`conf/rules.lua` sets `ignore_alpha = 0` next to `blur`. Without it Hyprland
+blurs the entire surface, which means the whole screen, not just the menu.
+`dim_around` still dims the rest of the screen on purpose.
 
 The WiFi menu passes the password to `nmcli` on its command line, where other
 local processes can briefly see it. It is as upstream wrote it.
@@ -799,8 +783,8 @@ cannot build it.
 
 ## Known Sharp Edges
 
-- Hyprland plugin compatibility is fragile. The split-monitor-workspaces
-  `rev` must match the Hyprland version in nixpkgs (see "Hyprland Version and
+- The split-monitor-workspaces Lua package must come from the matching
+  Hyprland release branch (see "Hyprland Version and
   Plugin").
 - Do not pin Hyprland to a different nixpkgs than the system. Hyprland links
   `libgbm` from its own nixpkgs while the GPU driver (`/run/opengl-driver`)
@@ -948,7 +932,7 @@ sudo ss -tlnp | grep sshd
 - Prefer editing repo sources over generated Home Manager targets.
 - For docs-only changes, commit only the docs file and avoid pulling in dirty
   config files.
-- For Hyprland plugin build failures, suspect version drift first.
+- For workspace Lua API errors after a Hyprland update, check the package pin first.
 - `CLAUDE.md` holds the short agent-facing rules. Keep it consistent with this
   file.
 - For Doom failures, inspect the activation copy/sync behavior before changing

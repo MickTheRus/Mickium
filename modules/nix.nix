@@ -26,32 +26,6 @@
       allowUnfree = true;
       allowBroken = false;
     };
-    overlays = [
-      (_final: prev: {
-        hyprlandPlugins =
-          prev.hyprlandPlugins
-          // {
-            # Not in nixpkgs. Pinned to the plugin commit hyprpm.toml lists for
-            # Hyprland 0.56.2; bump it alongside Hyprland.
-            split-monitor-workspaces = prev.hyprlandPlugins.mkHyprlandPlugin {
-              pluginName = "split-monitor-workspaces";
-              version = "1.2.0-unstable-2026-10-31";
-              src = prev.fetchFromGitHub {
-                owner = "zjeffer";
-                repo = "split-monitor-workspaces";
-                rev = "23f9b1125c0a8c17d473bd4e3dab128f9b9d90a4";
-                hash = "sha256-lup85KjDGFXFbaUGaFp2JxhhMKr32iE/pXOqIkht6Cw=";
-              };
-              nativeBuildInputs = [prev.meson prev.ninja];
-              buildInputs = [prev.lua5_5];
-              meta = {
-                description = "Split Hyprland workspaces between monitors";
-                homepage = "https://github.com/zjeffer/split-monitor-workspaces";
-              };
-            };
-          };
-      })
-    ];
   };
 
   # TODOTHIS: Got some error on docbook,
