@@ -256,7 +256,13 @@ password check, so typing the real password and pressing Enter still works.
 
 Desktop services and hardware:
 
-- Enables Ly as the display manager.
+- Enables Ly as the display manager, with
+  `services.displayManager.logToJournal = false`. Ly runs every session,
+  including its "shell" session, through the NixOS `xsession-wrapper`. With
+  journal logging on, the wrapper re-execs itself under `systemd-cat`, so fish's
+  prompt and output go to the journal and the tty shows only a blinking cursor.
+  With it off, Hyprland's startup output goes to Ly's session log instead of
+  `journalctl -t xsession`.
 - Enables `programs.nix-ld` for generic Linux binaries downloaded at runtime
   by Claude Desktop (notably its Claude Code executable). Without the standard
   ELF loader compatibility, those binaries exit with code 127 and the NixOS

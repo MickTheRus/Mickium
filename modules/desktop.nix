@@ -169,7 +169,13 @@ in {
     pulseaudio.enable = lib.mkForce false;
   };
 
-  services.displayManager.ly.enable = true;
+  services.displayManager = {
+    ly.enable = true;
+    # The session wrapper otherwise re-execs itself through systemd-cat, which
+    # sends Ly's "shell" session's tty output to the journal: blank screen,
+    # blinking cursor. Session output goes to Ly's session log instead.
+    logToJournal = false;
+  };
 
   programs.hyprland.enable = true;
 
