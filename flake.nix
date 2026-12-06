@@ -36,6 +36,23 @@
       url = "github:ilysenko/codex-desktop-linux";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Claude Code toolkit + plugin marketplaces used by home/programs/ai.nix
+    claude-god-mode = {
+      url = "github:Itachi-1824/claude-god-mode";
+      flake = false;
+    };
+    claude-mem = {
+      url = "github:thedotmack/claude-mem";
+      flake = false;
+    };
+    caveman = {
+      url = "github:JuliusBrussee/caveman";
+      flake = false;
+    };
+    everything-claude-code = {
+      url = "github:affaan-m/everything-claude-code";
+      flake = false;
+    };
   };
 
   outputs = inputs @ {nixpkgs, ...}: let

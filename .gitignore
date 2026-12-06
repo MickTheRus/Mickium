@@ -5,3 +5,12 @@ result-*
 *.swp
 *.swo
 *~
+
+# Per-project state written by the Claude Code hooks and serena
+.claude/HANDOVER.md
+.claude/.onboarded
+.claude/.cozempic-init.lock
+.claude/cache/
+.claude/memories/
+.claude/settings.local.json
+.serena/

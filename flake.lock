@@ -1,5 +1,21 @@
 {
   "nodes": {
+    "caveman": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796446340,
+        "narHash": "sha256-LffB4H4910KgWNVwhe27evrUYz33GqGYpUazxfBDttQ=",
+        "owner": "JuliusBrussee",
+        "repo": "caveman",
+        "rev": "c1b12c1771c2314a7f2ea0ec7d503f50e323f6c4",
+        "type": "github"
+      },
+      "original": {
+        "owner": "JuliusBrussee",
+        "repo": "caveman",
+        "type": "github"
+      }
+    },
     "claude-desktop": {
       "inputs": {
         "flake-parts": "flake-parts",
@@ -18,6 +34,38 @@
       "original": {
         "owner": "aaddrick",
         "repo": "claude-desktop-debian",
+        "type": "github"
+      }
+    },
+    "claude-god-mode": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1776375024,
+        "narHash": "sha256-vQ5p8T5Ft5XoMJRbFazBsYir8XObBK3itvuJcWSnlTs=",
+        "owner": "Itachi-1824",
+        "repo": "claude-god-mode",
+        "rev": "7e02cae912cadb03c7ab59ef8b499fd6114ab08f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Itachi-1824",
+        "repo": "claude-god-mode",
+        "type": "github"
+      }
+    },
+    "claude-mem": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796436013,
+        "narHash": "sha256-ncv94JwoNdpOl+LQOaVO++muddAf3eXzNHdbo+W1Xns=",
+        "owner": "thedotmack",
+        "repo": "claude-mem",
+        "rev": "b1887292f0eb8026d74f7c23f32c1ca879291e70",
+        "type": "github"
+      },
+      "original": {
+        "owner": "thedotmack",
+        "repo": "claude-mem",
         "type": "github"
       }
     },
@@ -58,6 +106,22 @@
         "submodules": true,
         "type": "git",
         "url": "https://github.com/doomemacs/doomemacs"
+      }
+    },
+    "everything-claude-code": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795137225,
+        "narHash": "sha256-EYWX8MAi+Lut9CyR22WFBFYfF0eXAdQOP6+EK5i7uOQ=",
+        "owner": "affaan-m",
+        "repo": "everything-claude-code",
+        "rev": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+        "type": "github"
+      },
+      "original": {
+        "owner": "affaan-m",
+        "repo": "everything-claude-code",
+        "type": "github"
       }
     },
     "flake-parts": {
@@ -239,9 +303,13 @@
     },
     "root": {
       "inputs": {
+        "caveman": "caveman",
         "claude-desktop": "claude-desktop",
+        "claude-god-mode": "claude-god-mode",
+        "claude-mem": "claude-mem",
         "codex-desktop-linux": "codex-desktop-linux",
         "doom-emacs": "doom-emacs",
+        "everything-claude-code": "everything-claude-code",
         "home-manager": "home-manager",
         "hosts": "hosts",
         "meshcore-cli": "meshcore-cli",

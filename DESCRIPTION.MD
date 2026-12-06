@@ -45,6 +45,9 @@ Important inputs:
 - `nix-index-db`: command-not-found/index integration.
 - `claude-desktop`, `meshcore-cli`, `codex-desktop-linux`: app/package inputs
   used by the user profile.
+- `claude-god-mode`, `claude-mem`, `caveman`, `everything-claude-code`:
+  non-flake sources for `home/programs/ai.nix` (Claude Code agents/hooks and
+  plugin marketplaces). Bump with `nix flake update <name>`.
 
 The dev shell includes useful Nix maintenance tools such as `alejandra`,
 `deadnix`, `nil`, `statix`, and `git`.
@@ -652,8 +655,8 @@ Notable tools:
   or available as a Temurin binary); `jdk21` (current LTS) stands in for it.
 - JetBrains: Rider.
 - AI CLIs: `claude-code` (the `claude` CLI) and `codex`, both from nixpkgs
-  in `home/programs/packages.nix`. Self-updates do not apply; versions move
-  with `nix flake update`.
+  in `home/programs/ai.nix` (see "AI CLIs and Claude God Mode"). Self-updates
+  do not apply; versions move with `nix flake update`.
 - Gaming/Wine: Steam, Heroic Games Launcher, Bolt Launcher,
   `wineWow64Packages.stableFull`, `winetricks`, and controller diagnostics
   through `evtest`/`jstest-gtk`.
@@ -731,6 +734,74 @@ finder binding: skim was removed because both bound Ctrl+R), `sponge`,
 inside `nix develop`/`nix shell`. Fish has no `sudo` alias; `sudo` is the `doas`
 wrapper from `modules/core.nix`.
 
+## AI CLIs and Claude God Mode
+
+`home/programs/ai.nix` installs `claude-code` (through
+`programs.claude-code`) and `codex`, and declares everything the
+claude-god-mode `install.sh` would set up
+(https://github.com/Itachi-1824/claude-god-mode). Do not run that script; it
+would fight the declared files.
+
+- `~/.claude/agents`, `hooks/` (serena guards), `bin/` (hook scripts) and
+  `CLAUDE.md` are symlinks into the `claude-god-mode` input. `CLAUDE.md` is
+  the upstream template plus the `@RTK.md` and graphify lines that `rtk init`
+  and `graphify install` would append; `RTK.md` and the graphify skill are
+  generated at build time by those same commands.
+- `~/.claude/agents` also holds `sol-worker` and `terra-worker` from
+  `home/programs/claude-agents/`, merged with the god-mode agents through a
+  `symlinkJoin` (the Home Manager module accepts `agents` or `agentsDir`, not
+  both). Both are Haiku relays that run `codex-delegate <sol|terra> <brief>`,
+  which runs `codex exec` read-only (bubblewrap sandbox) on `gpt-6.2-sol` or
+  `gpt-6.1-terra`, billed to the ChatGPT login in `~/.codex`. Override the
+  model with `CODEX_SOL_MODEL` / `CODEX_TERRA_MODEL`. A "Load sharing with
+  ChatGPT" section added to `CLAUDE.md` tells the orchestrator when to use
+  them; Claude keeps all edits. If Codex is logged out or out of usage, the
+  agents report "failed" and Claude falls back to its own agents.
+- `~/.claude/settings.json` stays a writable file (`mutableSettings = true`)
+  so Claude Code and Claude Desktop can still save to it. Activation merges in
+  the declared keys: the upstream `config/hooks.json` plus the `rtk hook
+  claude` Bash hook, `enabledPlugins`, `env`, and `attribution`. Declared keys
+  win on each switch; deleting one here does not remove it from the file.
+- `env` sets `ENABLE_LSP_TOOL` plus `COZEMPIC_NO_AUTO_INIT`,
+  `COZEMPIC_NO_GLOBAL_INIT` and `COZEMPIC_NO_AUTO_UPDATE`. The god-mode hooks
+  already call cozempic; without these, cozempic copies its own hooks into
+  every project's `.claude/settings.json` (so they run twice) and tries a
+  `pip install --upgrade` each session.
+- The hooks write per-project state (`.claude/HANDOVER.md`, `.onboarded`,
+  `cache/`, `memories/`) and serena writes `.serena/`. This repo's
+  `.gitignore` excludes them.
+- Community plugins (claude-mem, caveman, ecc) come from directory
+  marketplaces pinned in `flake.lock`. Official ones come from
+  `claude-plugins-official`.
+- claude-mem needs `bun` on PATH: its worker daemon uses `bun:sqlite` and
+  will not start without it (log: "Bun runtime not found"). Its observer
+  summarises sessions by running the `claude` CLI, so the CLI itself must be
+  logged in (`claude auth status`). The Claude Desktop Code tab login does not
+  count. Logs live in `~/.claude-mem/logs/`.
+- MCP servers are merged into the `mcpServers` key of `~/.claude.json` by
+  the `claudeMcpServers` activation step, not via Home Manager's MCP plugin, so
+  tool names stay `mcp__serena__*` as the god-mode CLAUDE.md and guards
+  expect. Servers removed here stay in the file until deleted by hand.
+- Packaging: `rtk`, `context-mode`, `headroom`, `graphify`, `semgrep` come
+  from nixpkgs. `cozempic` is built from PyPI in `ai.nix`; its wrapper exports
+  `PYTHONPATH` because `cozempic guard --daemon` re-execs the bare interpreter
+  (`python -m cozempic.cli`) and would otherwise fail with
+  `No module named 'cozempic'`. `jcodemunch-mcp`,
+  `mcp-compressor` and `serena` are `uvx` wrappers on `python313` that fetch
+  from PyPI on first run (native wheels rely on nix-ld). The npx servers
+  (docfork, shadcn, magicui, animotion, aceternity, dembrandt, glance) fetch on
+  first run too. glance is pointed at nixpkgs' Playwright browsers. dembrandt
+  runs as `npx -p dembrandt dembrandt-mcp`: `dembrandt-mcp` is a bin of the
+  `dembrandt` package, not a package of its own. shadcn is the official
+  `npx shadcn@latest mcp` server, not the god-mode default
+  `mcp-remote https://www.shadcn.io/api/mcp`: that third-party endpoint
+  answers 401 but its OAuth discovery and client registration return 404, so
+  it can never sign in.
+- 21st.dev Magic reads its key from `~/.config/21st-dev/api-key`; without
+  the file that server exits with a message.
+- The god-mode `git commit` hook formats staged files and then runs
+  `git add -u`, which stages every modified tracked file.
+
 ## Codex Desktop for Linux
 
 `home/programs/codex-desktop.nix` enables `programs.codexDesktopLinux` from
@@ -740,7 +811,7 @@ of OpenAI's Codex Desktop. The Home Manager module is imported at the top
 level in `home/default.nix` (same pattern as `nix-index-db`), and the config
 file sets `cliPackage = pkgs.codex;` so the Desktop launcher is wrapped with
 an explicit `CODEX_CLI_PATH` pointing at the `codex` CLI already installed via
-`home/programs/packages.nix`, instead of depending on session `PATH`.
+`home/programs/ai.nix`, instead of depending on session `PATH`.
 
 Only the base package variant is enabled. `computerUseUi.enable`,
 `remoteMobileControl.enable`, and `remoteControl.enable` are left off; they
