@@ -14,14 +14,20 @@ dotfiles checkout.
 
 ## Screenshots
 
-Altar running the config: Hyprland with Waybar, Kitty with the Tide prompt and
-fastfetch, and btop.
+Altar running the config (Hyprland 0.57, NixOS 27.05): Waybar on top, btop
+next to Kitty with fastfetch and the Tide prompt.
 
-![Hyprland desktop on Altar: Kitty with fastfetch and the Tide prompt next to btop](docs/screenshots/desktop.png)
+![Hyprland desktop on Altar: btop next to Kitty with fastfetch and the Tide prompt](docs/screenshots/desktop.png)
 
-The Rofi launcher over the same workspace.
+The Rofi app launcher (Super+R) over the same workspace.
 
 ![Rofi application launcher over the desktop](docs/screenshots/launcher.png)
+
+The Rofi control center (Super+Shift+E): Wi-Fi, Bluetooth, audio, music,
+monitors, keyboard layout, screenshots, screen recording, clipboard, wallpaper
+and session menus.
+
+![Rofi control center menu over the desktop](docs/screenshots/control-center.png)
 
 ## Hosts
 
@@ -57,8 +63,9 @@ reboot
 A `switch` restarts services in the live session, and a dropped connection
 mid-switch can leave the system half-activated, so only use it locally.
 
-`system.autoUpgrade` does the same thing daily: it rebuilds from this
-checkout with `operation = "boot"`, honouring the committed `flake.lock`.
+`system.autoUpgrade` does the same thing daily: it rebuilds the committed
+`master` of this checkout (never uncommitted work) with `operation = "boot"`,
+honouring the committed `flake.lock`.
 
 ## Repository Layout
 
@@ -76,7 +83,7 @@ docs/           Maintenance notes, cleanup rationale and screenshots
 | File | What it covers |
 | --- | --- |
 | `core.nix` | User account, shell, locale, console, base packages |
-| `bootloader.nix` | systemd-boot (5 second menu), Linux Zen kernel, xpadneo, network and kernel hardening sysctls |
+| `bootloader.nix` | systemd-boot (5 second menu, editor off), Linux Zen kernel, xpadneo, network and kernel hardening sysctls |
 | `desktop.nix` | Ly, Hyprland wrapper, PipeWire, Steam, TLP power management, lid and hibernate handling, Tailscale, graphics |
 | `network.nix` | NetworkManager, DNS through `dnscrypt-proxy`, host blocking, Avahi, key-only SSH on port 2764, firewall |
 | `security.nix` | doas, PAM U2F / YubiKey login, fail2ban, `dnscrypt-proxy`, GNOME Keyring |
@@ -98,12 +105,16 @@ docs/           Maintenance notes, cleanup rationale and screenshots
 - **Compositor:** Hyprland, launched from the Ly display manager.
 - **Workspaces:** [split-monitor-workspaces](https://github.com/zjeffer/split-monitor-workspaces)
   gives each monitor its own 1 to 10 workspace set.
-- **Bar and launcher:** Waybar and Rofi.
+- **Bar and launcher:** Waybar, the Rofi app launcher (Super+R) and a Rofi
+  control center (Super+Shift+E) ported from BlackNode.
 - **Terminal:** Kitty.
 - **Notifications:** SwayNC.
+- **Session services:** `hyprpolkitagent` for permission prompts and
+  `cliphist` for clipboard history (Super+Shift+C).
 - **Theme:** Catppuccin Mocha, Iosevka Nerd Font, Candy icons.
-- **Lock and idle:** Hyprlock and Hypridle. Closing the lid runs
-  suspend-then-hibernate.
+- **Lock and idle:** Hyprlock and Hypridle: lock at 9 minutes, screen off at
+  10, suspend at 15. Closing the lid runs suspend-then-hibernate on Altar and
+  plain suspend on Maxwell and Wortox.
 
 Some tools keep their native config language because it reads better that
 way. Hyprland's Lua config lives in `home/wayland/hypr-config/`. It is
@@ -119,7 +130,7 @@ installed by Home Manager, so edit the repo copy, not `~/.config/hypr`.
 | Media | MPD + `rmpc`, mpv, imv, yt-dlp, qpwgraph, pavucontrol |
 | Radio and mesh | RT Systems programmers (Wine), Meshtastic, MeshCore CLI, direwolf, YAAC, cutecom |
 | Devices | KDE Connect, Tailscale, Ventoy, Yubico Authenticator, scrcpy |
-| Dev | Rider, Emacs / Doom, `gh`, lazygit, Podman |
+| Dev | Rider, Emacs / Doom, `gh`, lazygit, Podman, Claude Code (with Codex-backed `sol-worker` / `terra-worker` agents) |
 
 ## Shell and Editor
 
@@ -129,8 +140,9 @@ installed by Home Manager, so edit the repo copy, not `~/.config/hypr`.
   `done` and `puffer`; `nix-your-shell` keeps fish inside `nix develop`.
 - **Editor:** Emacs with Doom. Doom is pinned in `flake.lock` and installed
   into a writable `~/.config/emacs`. The user config lives in
-  `home/shell/doom/`. Home Manager runs `doom sync` on activation, and the
-  Emacs daemon starts with the session.
+  `home/shell/doom/`. A `doom-sync` user service runs `doom sync` once the
+  network is up (not during activation), and the Emacs daemon starts with the
+  session only after a sync has succeeded.
 - **Vim aliases:** `v`, `vi`, `vim` and `nvim` all open `emacs -nw`.
 
 ## Networking and Security
@@ -138,7 +150,8 @@ installed by Home Manager, so edit the repo copy, not `~/.config/hypr`.
 - **DNS:** every lookup goes through a local `dnscrypt-proxy` via
   systemd-resolved; NetworkManager does not hand DHCP DNS to resolved, and a
   dispatcher script clears any that leaks onto the Wi-Fi link.
-- **SSH:** port 2764, key-only. fail2ban watches it.
+- **SSH:** port 2764, key-only. fail2ban watches it. Client keys are served by
+  gpg-agent.
 - **Firewall:** default deny. KDE Connect ports are open on the Tailscale
   interface only. LLMNR is off.
 - **Login:** PAM U2F / YubiKey, and GNOME Keyring unlocks with the login
@@ -148,8 +161,9 @@ installed by Home Manager, so edit the repo copy, not `~/.config/hypr`.
 ## Power and Hibernate
 
 TLP manages power (full performance on AC, capped on battery). Altar has a
-16 GiB btrfs swapfile with kernel resume configured, so the lid closing runs
-suspend-then-hibernate and the machine can hibernate.
+16 GiB btrfs swapfile with kernel resume configured, so closing the lid runs
+suspend-then-hibernate and the machine can hibernate. Maxwell and Wortox have
+no swap and keep the kernel's `nohibernate` hardening, so they plain-suspend.
 
 ## Radio Programmers
 
