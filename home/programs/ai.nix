@@ -97,8 +97,20 @@ let
     out=$(mktemp -t codex-delegate.XXXXXX)
     log=$(mktemp -t codex-delegate-log.XXXXXX)
     trap 'rm -f "$out" "$log"' EXIT
+    # -s read-only only blocks writes; Codex can still read any file and send
+    # it to OpenAI. Hide credential folders behind empty tmpfs mounts, and skip
+    # ~/.codex/config.toml so Desktop-added MCP servers (node_repl, cua_repl)
+    # never load here.
+    mask=()
+    for d in .ssh .gnupg .local/share/gnupg .local/share/keyrings .claude \
+             .claude-mem .config/gh .config/21st-dev .config/Claude \
+             .config/BraveSoftware; do
+      [ -e "$HOME/$d" ] && mask+=(--tmpfs "$HOME/$d")
+    done
     if ! printf '%s\n' "$brief" | ${pkgs.coreutils}/bin/timeout 900 \
-        ${pkgs.codex}/bin/codex exec -m "$model" -s read-only \
+        ${pkgs.bubblewrap}/bin/bwrap --dev-bind / / "''${mask[@]}" -- \
+        ${pkgs.codex}/bin/codex exec --ignore-user-config --ignore-rules \
+          --ephemeral -m "$model" -s read-only \
           --skip-git-repo-check -C "$PWD" -o "$out" - >"$log" 2>&1; then
       echo "codex-delegate: $model failed:" >&2
       tail -n 20 "$log" >&2
@@ -191,12 +203,21 @@ let
   };
   mcpFile = pkgs.writeText "claude-mcp-servers.json" (builtins.toJSON mcpServers);
 
+  # god-mode's Bash "commit" hook runs on every Bash call, not just commits: it
+  # runs `git add -u` (staging unrelated work in whatever repo is current) and
+  # `npx --yes biome`, which is an unrelated npm package (the formatter is
+  # @biomejs/biome). Its --no-verify check never fires (broken quoting). Drop it.
   godHooks = (lib.importJSON "${god}/config/hooks.json").hooks;
+  isGitAddHook = h: lib.hasInfix "git add -u" (h.command or "");
+  stripGitAdd = entry: entry // {hooks = builtins.filter (h: !(isGitAddHook h)) entry.hooks;};
+  godPreToolUse =
+    builtins.filter (e: e.hooks != [])
+    (map stripGitAdd godHooks.PreToolUse);
   hooks =
     godHooks
     // {
       PreToolUse =
-        godHooks.PreToolUse
+        godPreToolUse
         ++ [
           {
             # from `rtk init -g`

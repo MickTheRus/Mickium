@@ -30,6 +30,15 @@
     # hibernate impossible. Altar needs hibernate, so override it here.
     security.protectKernelImage = lib.mkForce false;
 
+    # Only Altar has swap to hibernate into; other hosts keep plain suspend
+    # (modules/desktop.nix).
+    services.logind.settings.Login = {
+      HandleLidSwitch = "suspend-then-hibernate";
+      HandleLidSwitchExternalPower = "suspend-then-hibernate";
+      HandleLidSwitchDocked = "suspend-then-hibernate";
+      HandlePowerKey = "suspend-then-hibernate";
+    };
+
     boot = {
       resumeDevice = "/dev/disk/by-uuid/ad31b8e7-def5-4b96-89f8-0a52465dffc0";
       kernelParams = ["resume_offset=33056037"];

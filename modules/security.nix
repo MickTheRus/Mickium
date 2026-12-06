@@ -47,7 +47,12 @@
     gnome.gcr-ssh-agent.enable = false;
   };
 
-  programs.ssh.startAgent = true;
+  # SSH keys are served by gpg-agent (enableSshSupport in
+  # home/programs/default.nix); a second ssh-agent was unused.
+  programs.ssh.startAgent = false;
+
+  # Super+Shift+T spam-shift script needs ydotoold; mick is in the ydotool group.
+  programs.ydotool.enable = true;
 
   security = {
     protectKernelImage = true;

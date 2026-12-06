@@ -97,7 +97,9 @@
   # instead of switching a live session.
   system.autoUpgrade = {
     enable = true;
-    flake = "/home/mick/Mickium#${lib.toLower config.networking.hostName}";
+    # git+file with ref=master builds the committed master tree only, so
+    # uncommitted or half-edited work never becomes the next boot default.
+    flake = "git+file:///home/mick/Mickium?ref=master#${lib.toLower config.networking.hostName}";
     upgrade = false;
     operation = "boot";
   };

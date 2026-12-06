@@ -4,7 +4,7 @@
         "return-type": "json",
         "interval": 5,
         "on-click": "kitty -e bluetoothctl",
-        "on-click-right": "bluetoothctl power toggle",
+        "on-click-right": "bluetoothctl show | grep -q 'Powered: yes' && bluetoothctl power off || bluetoothctl power on",
         "tooltip": true,
         "format": "{}"
     }

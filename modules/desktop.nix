@@ -74,7 +74,9 @@ in {
     };
 
     # power management
-    thermald.enable = true;
+    # thermald only supports Intel CPUs; on AMD it exits with "Unsupported cpu
+    # model or platform".
+    thermald.enable = config.hardware.cpu.intel.updateMicrocode;
     tlp = {
       enable = true;
       settings = {
@@ -98,13 +100,16 @@ in {
     };
 
     # Lock before sleeping; hypridle handles loginctl lock-session before suspend.
+    # Plain suspend by default: hosts without swap (and with `nohibernate`)
+    # cannot hibernate, and logind refuses an action it cannot perform. Altar
+    # overrides these to suspend-then-hibernate in hosts/default.nix.
+    # HibernateDelaySec belongs in sleep.conf (modules/core.nix), not logind.
     logind = {
       settings.Login = {
-        HandleLidSwitch = "suspend-then-hibernate";
-        HandleLidSwitchExternalPower = "suspend-then-hibernate";
-        HandleLidSwitchDocked = "suspend-then-hibernate";
-        HandlePowerKey = "suspend-then-hibernate";
-        HibernateDelaySec = "3600";
+        HandleLidSwitch = lib.mkDefault "suspend";
+        HandleLidSwitchExternalPower = lib.mkDefault "suspend";
+        HandleLidSwitchDocked = lib.mkDefault "suspend";
+        HandlePowerKey = lib.mkDefault "suspend";
       };
     };
 
@@ -164,7 +169,9 @@ in {
       };
       wireplumber.enable = true;
       pulse.enable = true;
-      jack.enable = true;
+      # jack.enable is deprecated (sets a global LD_LIBRARY_PATH) and nothing
+      # here uses JACK. If an app needs it, add pkgs.pipewire.jack and run it
+      # with `pw-jack <app>`.
     };
     pulseaudio.enable = lib.mkForce false;
   };

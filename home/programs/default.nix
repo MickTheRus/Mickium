@@ -31,6 +31,12 @@
     };
   };
 
+  # HM's set-SSH_AUTH_SOCK runs gpgconf without GNUPGHOME, so with a custom
+  # homedir it exports a socket path that does not exist.
+  systemd.user.services.set-SSH_AUTH_SOCK.Service.Environment = [
+    "GNUPGHOME=${config.programs.gpg.homedir}"
+  ];
+
   services = {
     gpg-agent = {
       enable = true;

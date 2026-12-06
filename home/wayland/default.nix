@@ -26,7 +26,20 @@
     signal-desktop
     wl-screenrec
     wl-clipboard
+    hyprpicker
+    # hyprlock's uptime label needs `uptime -p`; coreutils' uptime rejects -p.
+    (writeShellScriptBin "procps-uptime" ''exec ${procps}/bin/uptime "$@"'')
   ];
+
+  services = {
+    # Text history; images are stored by hypr-config/scripts/image-copy-notify.sh,
+    # which also sends the "Image Copied" notification.
+    cliphist = {
+      enable = true;
+      allowImages = false;
+    };
+    hyprpolkitagent.enable = true;
+  };
 
   # make stuff work on wayland
   home.sessionVariables = {

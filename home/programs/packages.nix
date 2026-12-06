@@ -115,6 +115,8 @@ in {
     seahorse
     thunar
     thunar-volman
+    imagemagick
+    ytfzf
     ventoy
     yazi
     yaac

@@ -192,9 +192,9 @@ Maintenance rationale lives in [`docs/MAINTENANCE.md`](docs/MAINTENANCE.md).
    `pamu2fcfg -u mick -o pam://mickium -i pam://mickium` and put the output in
    `home/security/yubico/u2f_keys` before relying on security-key login.
 
-For `#wortox`, replace `hosts/Wortox/hardware-configuration.nix` with one
-generated on the target drive first. The committed file only exists to keep
-the flake evaluable.
+For `#wortox`, check `hosts/Wortox/hardware-configuration.nix` against the
+target drive first: it expects a Btrfs root labelled `NIXOS` (with the
+committed subvolumes) and an ESP labelled `NIXBOOT` mounted at `/boot`.
 
 ## Repo Rules
 

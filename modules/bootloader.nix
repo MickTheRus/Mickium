@@ -54,6 +54,9 @@
       systemd-boot = {
         enable = true;
         configurationLimit = 5;
+        # The menu editor allows init=/bin/sh, i.e. root without a password.
+        # Picking an older generation still works.
+        editor = false;
       };
       efi.canTouchEfiVariables = true;
       timeout = 5;

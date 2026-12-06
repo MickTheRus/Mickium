@@ -30,10 +30,15 @@ signal_icon() {
 }
 
 connect_to_network() {
-    local ssid="$1"
+    local ssid="$1" sec="$2"
 
     if nmcli -t -f NAME connection show 2>/dev/null | grep -Fxq "$ssid"; then
         nmcli connection up "$ssid" &>/dev/null
+        return
+    fi
+
+    if [[ -z "$sec" || "$sec" == "--" ]]; then
+        nmcli device wifi connect "$ssid" &>/dev/null
         return
     fi
 
@@ -41,7 +46,14 @@ connect_to_network() {
     password=$(rofi -dmenu -theme "$THEME" -p "Password for $ssid" -password)
     [[ -z "$password" ]] && return
 
-    nmcli device wifi connect "$ssid" password "$password" &>/dev/null
+    # Pass the key through a passwd-file so it never shows up in argv / ps.
+    local key_mgmt=wpa-psk
+    [[ "$sec" == *WPA3* && "$sec" != *WPA2* ]] && key_mgmt=sae
+    nmcli connection add type wifi con-name "$ssid" ssid "$ssid" \
+        wifi-sec.key-mgmt "$key_mgmt" &>/dev/null || return
+    nmcli connection up "$ssid" \
+        passwd-file <(printf '802-11-wireless-security.psk:%s\n' "$password") &>/dev/null \
+        || nmcli connection delete "$ssid" &>/dev/null
 }
 
 scan_networks() {
@@ -49,7 +61,7 @@ scan_networks() {
     sleep 1
 
     local menu_input selected_line ssid
-    declare -a ssids
+    declare -a ssids secs
 
     menu_input="󰌍  Back"$'\n'
 
@@ -58,9 +70,12 @@ scan_networks() {
         ssids+=("$ssid_entry")
         local sec="locked"
         [[ -z "$security" || "$security" == "--" ]] && sec="open"
+        secs+=("$security")
         menu_input+="$(signal_icon "$signal" "$sec")  ${ssid_entry}"$'\n'
     done < <(nmcli -t -f SSID,SIGNAL,SECURITY dev wifi list 2>/dev/null \
-        | awk -F: '$1 != "" {print $1 "|" $2 "|" $3}' | sort -u)
+        | sed -E 's/\\:/\x1f/g' \
+        | awk -F: '$1 != "" {print $1 "|" $2 "|" $3}' \
+        | sed 's/\x1f/:/g' | sort -u)
 
     if [[ ${#ssids[@]} -eq 0 ]]; then
         main_menu
@@ -74,7 +89,7 @@ scan_networks() {
     ssid="${ssids[$((selected_line - 1))]}"
     [[ -z "$ssid" ]] && { main_menu; return; }
 
-    connect_to_network "$ssid"
+    connect_to_network "$ssid" "${secs[$((selected_line - 1))]}"
     main_menu
 }
 

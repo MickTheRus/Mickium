@@ -54,7 +54,7 @@
     "/boot" = {
       device = "/dev/disk/by-uuid/017F-01B4";
       fsType = "vfat";
-      options = ["fmask=0022" "dmask=0022"];
+      options = ["fmask=0077" "dmask=0077"];
     };
   };
 

@@ -1,9 +1,9 @@
-_: {
+{config, ...}: {
   services.swaync = {
     enable = true;
 
     settings = {
-      "$schema" = "/etc/xdg/swaync/configSchema.json";
+      "$schema" = "${config.services.swaync.package}/etc/xdg/swaync/configSchema.json";
       positionX = "right";
       positionY = "top";
       layer = "overlay";
@@ -16,7 +16,6 @@ _: {
       control-center-margin-left = 0;
       notification-2fa-action = true;
       notification-inline-replies = false;
-      notification-icon-size = 48;
       notification-body-image-height = 100;
       notification-body-image-width = 200;
       timeout = 6;
@@ -46,10 +45,6 @@ _: {
           button-text = "Clear";
         };
         dnd.text = "Do Not Disturb";
-        mpris = {
-          image-size = 100;
-          image-radius = 0;
-        };
         volume = {
           label = " ";
           show-per-app = true;
@@ -79,7 +74,18 @@ _: {
       };
     };
 
+    # Icon and album-art sizes are CSS variables since swaync 0.12; the old
+    # notification-icon-size / mpris.image-size keys are deprecated.
     style = ''
+      :root {
+        --notification-icon-size: 48px;
+        --mpris-album-art-icon-size: 100px;
+      }
+
+      .widget-mpris .widget-mpris-player .mpris-overlay .widget-mpris-album-art {
+        border-radius: 0;
+      }
+
       @define-color background rgba(9,6,5, 0.8);
       @define-color foreground #FAF0EE;
 

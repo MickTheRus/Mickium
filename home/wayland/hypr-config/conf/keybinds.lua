@@ -7,7 +7,7 @@ return function(workspaces)
     local locked_repeat = { locked = true, repeating = true }
 
     bind("SUPER + backslash", exec(scoped .. "kitty"))
-    bind("SUPER + E", exec(scoped .. "dolphin"))
+    bind("SUPER + E", exec(scoped .. "thunar"))
     bind("SUPER + B", exec(scoped .. "brave"))
     bind("SUPER + SHIFT + B", exec(scoped .. "brave --incognito"))
     bind("SUPER + SHIFT + P", exec("~/.config/hypr/scripts/color-picker.sh"))
@@ -85,6 +85,6 @@ return function(workspaces)
     bind("XF86AudioNext", exec("playerctl next"), locked)
     bind("XF86AudioPrev", exec("playerctl previous"), locked)
 
-    bind("SUPER + SHIFT + T", exec("pgrep -f '[s]pam-shift.sh' >/dev/null || exec ~/.config/hypr/scripts/spam-shift.sh"))
-    bind("SUPER + SHIFT + Y", exec("pkill -f '[s]pam-shift.sh'"))
+    bind("SUPER + SHIFT + T", exec("pgrep -f 'scripts/[s]pam-shift' >/dev/null || exec ~/.config/hypr/scripts/spam-shift.sh"))
+    bind("SUPER + SHIFT + Y", exec("pkill -f 'scripts/[s]pam-shift'"))
 end

@@ -46,7 +46,9 @@
 
   time = {
     timeZone = "America/Denver";
-    hardwareClockInLocalTime = true;
+    # RTC in UTC. No host dual-boots Windows; local-time RTC disabled
+    # timesyncd's RTC writes and left the hardware clock years behind.
+    hardwareClockInLocalTime = false;
   };
 
   users.users = {
@@ -54,7 +56,7 @@
       isNormalUser = true;
       initialPassword = "123";
       shell = pkgs.fish;
-      extraGroups = ["adbusers" "dialout" "input" "libvirtd" "networkmanager" "plugdev" "transmission" "video" "wheel"];
+      extraGroups = ["dialout" "input" "libvirtd" "networkmanager" "video" "wheel" "ydotool"];
       openssh.authorizedKeys.keys = [
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILFV9Ci8nsG9Cv2SLq8ypLQCgs3fIoz06WLMAxCBYOaT mick@Maxwell"
       ];

@@ -38,9 +38,6 @@
       "urgent": "!",
       "default": "\u00b7"
     },
-    "persistent-workspaces": {
-      "*": 10
-    },
     "on-scroll-up": "hyprctl eval 'require(\"split-monitor-workspaces\").cycle_workspaces(\"-1\")()'",
     "on-scroll-down": "hyprctl eval 'require(\"split-monitor-workspaces\").cycle_workspaces(\"+1\")()'"
   }

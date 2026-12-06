@@ -59,13 +59,17 @@ Hosts are exposed through `hosts/default.nix` as lowercase flake outputs:
 - `maxwell`: desktop profile. The real live Maxwell may be Arch-based, so do
   not assume the running Maxwell machine is currently this NixOS config. Its
   NixOS profile assumes a Ryzen 5800X3D plus Radeon 9070-class GPU and enables
-  AMD ROCm OpenCL.
+  AMD ROCm OpenCL. Its hardware file loads AMD microcode (it used to load
+  Intel microcode by mistake).
 - `altar`: HP Envy x360 laptop profile. This is the actively installed laptop target.
   Its current GPU path is AMD Barcelo/Renoir-class integrated graphics, so it
   uses Mesa OpenCL/Rusticl with `RUSTICL_ENABLE=radeonsi` instead of Intel
   OpenCL or the heavier ROCm stack.
-- `wortox`: Ventoy-adjacent portable system drive. It has extra bootloader
-  handling so entries/kernels go to XBOOTLDR and EFI variables are not touched.
+- `wortox`: Ventoy-adjacent portable system drive. Btrfs root on the `NIXOS`
+  label and its own ESP mounted at `/boot` from the `NIXBOOT` label (no
+  XBOOTLDR). `canTouchEfiVariables` is forced off so it never writes the host
+  machine's EFI variables. Fresh installs must check those labels and
+  subvolumes.
 
 All hosts share the common module set and the same Home Manager user
 configuration for `mick`.
@@ -120,6 +124,11 @@ Boot and kernel behavior:
 - Uses the Linux Zen kernel.
 - Enables `systemd-boot`.
 - Limits visible systemd-boot generation entries to 5.
+- Disables the systemd-boot menu editor (`editor = false`): editing the kernel
+  line allows `init=/bin/sh`, a root shell with no password. Picking an older
+  generation still works.
+- The ESP is mounted `fmask=0077,dmask=0077` on Altar and Wortox, so
+  `/boot/loader/random-seed` is not world-readable.
 - Shows the boot menu for 5 seconds so older generations are reachable.
 - Uses loose reverse-path filtering (`rp_filter = 2`) so Tailscale subnet
   routes and asymmetric paths are not dropped.
@@ -149,8 +158,10 @@ Nix daemon and flake settings:
   version string when nixpkgs bumps ventoy, or evaluation fails.
 - Also permits `rider-2026.2.4` (CVE-2026-111497/114938, nixpkgs#590447),
   added 2026-11-28. Remove it once nixpkgs ships a fixed Rider.
-- `system.autoUpgrade` rebuilds daily from the local checkout
-  (`/home/mick/Mickium#<lowercased hostName>`) with `upgrade = false` and
+- `system.autoUpgrade` rebuilds daily from the committed `master` of the local
+  checkout (`git+file:///home/mick/Mickium?ref=master#<lowercased hostName>`),
+  so uncommitted or half-edited work never becomes the next boot default. It
+  uses `upgrade = false` and
   `operation = "boot"`. It honours the committed `flake.lock` and does not
   update inputs, because a root-run input update would leave root-owned files
   and lock commits in Mick's repo. Updating inputs stays a manual
@@ -215,10 +226,14 @@ Security/authentication:
   The NixOS module adds unlocking/startup to the `login` PAM stack, which Ly
   delegates to. Use the login password as the login keyring password for
   automatic unlocking; fingerprint/U2F-only login cannot supply that password
-  and may require unlocking the keyring manually in Seahorse. The existing
-  GPG/SSH agent configuration is unchanged: `services.gnome.gcr-ssh-agent`
-  is explicitly disabled because its default follows GNOME Keyring and
-  conflicts with `programs.ssh.startAgent`.
+  and may require unlocking the keyring manually in Seahorse. SSH keys are
+  served by gpg-agent (`enableSshSupport` in `home/programs/default.nix`), so
+  `programs.ssh.startAgent` is off and `services.gnome.gcr-ssh-agent` is
+  disabled; neither would be used. Home Manager's `set-SSH_AUTH_SOCK` service
+  gets `GNUPGHOME` set to the custom gpg homedir, otherwise `gpgconf` reports a
+  socket path that does not exist.
+- Enables `programs.ydotool` (daemon + `ydotool` group, which mick is in) for
+  the Super+Shift+T spam-shift script.
 - Enables PAM U2F with auth file:
 
 ```text
@@ -281,6 +296,15 @@ Desktop services and hardware:
   `capsh --noamb -- -c 'exec "$0" "$@"' <real Hyprland>`.
 - Enables dconf, Steam, PipeWire, portals, printing,
   fingerprint support, power services, GVFS, upower, fstrim, atd, and seatd.
+- PipeWire has no JACK layer: `services.pipewire.jack.enable` is deprecated
+  (it set a global `LD_LIBRARY_PATH`) and nothing here uses JACK. If an app
+  needs it, add `pkgs.pipewire.jack` and run it with `pw-jack <app>`.
+- `thermald` is enabled only on Intel hosts (it follows
+  `hardware.cpu.intel.updateMicrocode`); on AMD it exits with "Unsupported cpu
+  model or platform". All three hosts are currently AMD.
+- The RTC is kept in UTC (`time.hardwareClockInLocalTime = false`). Local-time
+  RTC made timesyncd skip RTC writes, so Altar's hardware clock drifted to 2023
+  and every boot started with a wrong clock until the saved timestamp loaded.
 - Unprivileged user namespaces (needed by Steam pressure-vessel, Heroic,
   DaVinci Resolve and other Bubblewrap/FHS runtimes) are on by default on the
   Zen kernel. `security.unprivilegedUsernsClone` was removed upstream, so do
@@ -302,7 +326,12 @@ tailscale up --accept-dns --accept-routes --operator=mick --timeout=0s
   (`geoclue-where-am-i`) is allowed, as a non-system app. The weather script
   asks it only when the Wi-Fi network changes or its cached fix is over six
   hours old, and falls back to the fixed location in `weather-location.json`.
-- Configures lid/power handling through logind for suspend-then-hibernate.
+- Configures lid/power handling through logind. The shared default is plain
+  `suspend` (`lib.mkDefault`), because Maxwell and Wortox have no swap and boot
+  with `nohibernate`, and logind refuses an action it cannot perform. Altar
+  overrides all four handlers to `suspend-then-hibernate` in `altarSwap`.
+  `HibernateDelaySec` lives only in sleep.conf (`modules/core.nix`); logind
+  ignores it.
 - Enables a monthly btrfs scrub (only on hosts with a btrfs filesystem, so not
   Maxwell), `smartd` drive-health alerts as desktop notifications, and `fwupd`
   for firmware updates (`fwupdmgr get-updates`, then `fwupdmgr update`).
@@ -444,9 +473,13 @@ The config includes `hyprlock` and `hypridle`.
 Expected behavior:
 
 - Manual lock is bound in Hyprland config.
-- Idle lock is handled by `hypridle`.
-- Lid close is handled by systemd-logind and should suspend-then-hibernate
-  (needs the swapfile and resume setup above to actually hibernate).
+- `hypridle`: lock at 9 min (`loginctl lock-session`), screen off at 10 min,
+  suspend at 15 min. It also locks before any sleep.
+- Lid close is handled by systemd-logind: suspend-then-hibernate on Altar,
+  plain suspend on Maxwell and Wortox.
+- The polkit agent is Home Manager's `services.hyprpolkitagent`, and clipboard
+  text history is `services.cliphist` (images are stored by
+  `scripts/image-copy-notify.sh`, which also sends the notification).
 
 ### Waybar (BlackNode-based)
 
@@ -507,9 +540,11 @@ Changes from upstream:
 `home/programs/rofi.nix` and opened with Super+Shift+E. The old emoji menu,
 its plugin need and its keybind were removed. `scripts/launcher.sh` lists the
 menus: WiFi, Bluetooth, Audio, Music,
-Monitor, Keyboard Layout, Screenshots, Record Screen, and four entries that open
-this config's own menus (Clipboard, Wallpaper, Session). Every submenu has a Back
-entry that returns to the launcher.
+Monitor, Keyboard Layout, Screenshots, Record Screen, and three entries that
+open this config's own menus (Clipboard, Wallpaper, Session). Wallpaper
+reapplies `Wallpaper.jpeg`; there is no thumbnail picker. Every BlackNode
+submenu has a Back entry that returns to the launcher. The WiFi menu connects
+to open networks without a password prompt and handles SSIDs containing `:`.
 
 Changes from upstream: screenshots are saved to `~/Pictures/Screenshots` and
 copied to the clipboard (upstream needs `satty`); the keyboard menu lists the
@@ -600,10 +635,22 @@ The activation script copies the pinned Doom source into writable
 `~/.config/emacs` because Doom writes state under its own tree. It also copies
 the bundled Doom module tree when needed.
 
-Activation then runs Doom sync. Sync failures are warnings and should not block
-Home Manager activation. The generated `home-manager-mick.service` has an
-extended 30 minute start timeout because a fresh Doom package sync can take
-longer than systemd's default 5 minute oneshot timeout.
+On a Doom input change, activation replaces the Doom source but carries
+`.local/` (straight repos, history, workspaces) over, so a Doom bump does not
+re-download every package.
+
+Doom sync is not part of activation. Activation runs at boot before Wi-Fi is
+up and `home-manager-mick` blocks logins while it runs, and the first boot-time
+sync left an empty straight.el clone that broke every later sync. Instead the
+`doom-sync` user service waits for the network (`nm-online`, up to 2 min),
+moves aside any straight repo with no commits, runs `doom profile sync --all`
+and `doom sync`, and on success writes
+`~/.config/emacs/.local/mickium-doom-synced-<doom rev>`. `emacs.service` wants
+and orders after `doom-sync`, and has `ConditionPathExists` on that marker, so
+the daemon starts only once Doom is initialised instead of crash-looping into
+`start-limit-hit`. A Doom bump changes the marker name, so sync runs again
+before the next daemon start. Check it with
+`journalctl --user -u doom-sync`.
 
 Known fixes already applied:
 
@@ -626,9 +673,8 @@ with no commits; Doom sees the directory and skips downloading it again.
 Move that incomplete checkout aside as a backup, then run `doom sync` as
 `mick` to retry the bootstrap. After a successful sync, recover a daemon that
 hit systemd's restart limit with `systemctl --user reset-failed emacs` and
-`systemctl --user restart emacs`. Home Manager deliberately warns rather than
-aborting activation when sync fails, so successful activation alone does not
-confirm Doom initialized successfully.
+`systemctl --user restart emacs`. The `doom-sync` service does the
+move-aside step itself; `systemctl --user start doom-sync emacs` retries.
 
 On Altar, Doom was verified to load with dired and dashboard available after
 the previous fixes.
@@ -752,7 +798,13 @@ would fight the declared files.
   `symlinkJoin` (the Home Manager module accepts `agents` or `agentsDir`, not
   both). Both are Haiku relays that run `codex-delegate <sol|terra> <brief>`,
   which runs `codex exec` read-only (bubblewrap sandbox) on `gpt-6.2-sol` or
-  `gpt-6.1-terra`, billed to the ChatGPT login in `~/.codex`. Override the
+  `gpt-6.1-terra`, billed to the ChatGPT login in `~/.codex`. Read-only only
+  blocks writes, so the wrapper also runs Codex inside an outer `bwrap` that
+  mounts empty tmpfs over credential folders (`~/.ssh`, gpg homedirs,
+  keyrings, `~/.claude`, `~/.claude-mem`, `~/.config/gh`, `~/.config/21st-dev`,
+  `~/.config/Claude`, Brave), and passes `--ignore-user-config --ignore-rules
+  --ephemeral` so MCP servers that Codex Desktop adds to `~/.codex/config.toml`
+  (`node_repl`, `cua_repl`) never load in a delegate run. Override the
   model with `CODEX_SOL_MODEL` / `CODEX_TERRA_MODEL`. A "Load sharing with
   ChatGPT" section added to `CLAUDE.md` tells the orchestrator when to use
   them; Claude keeps all edits. If Codex is logged out or out of usage, the
@@ -799,8 +851,13 @@ would fight the declared files.
   it can never sign in.
 - 21st.dev Magic reads its key from `~/.config/21st-dev/api-key`; without
   the file that server exits with a message.
-- The god-mode `git commit` hook formats staged files and then runs
-  `git add -u`, which stages every modified tracked file.
+- The god-mode Bash "commit" hook is filtered out of the merged hooks in
+  `ai.nix`. Despite its name it ran on every Bash call: it ran `git add -u`
+  (staging unrelated work in whatever repo was current), formatted staged
+  files, and ran `npx --yes biome`, an unrelated npm package (the formatter is
+  `@biomejs/biome`). Its `--no-verify` check never fired because of broken
+  quoting. After a switch, this should print `0`:
+  `jq '[.hooks.PreToolUse[].hooks[].command|select(test("git add -u"))]|length' ~/.claude/settings.json`.
 
 ## Codex Desktop for Linux
 
