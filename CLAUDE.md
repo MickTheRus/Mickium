@@ -70,7 +70,9 @@ These all come from real breakage. See "Known Sharp Edges" in
    or Tailscale and cut its own connection mid-activation. If you must switch
    remotely, do it inside `tmux`.
 3. **Never run Nix as root with mick's `HOME`.** It leaves root-owned files in
-   `~/.local/cache/nix` and breaks `nix flake update` for mick.
+   `~/.local/cache/nix` and breaks `nix flake update` for mick. The doas
+   rule strips mick's `XDG_*_HOME` vars for this reason; keep that in
+   `modules/security.nix`.
 4. **Hyprland must come from main nixpkgs.** A separate Hyprland pin brings an
    older `libgbm` than the system Mesa driver, and Hyprland aborts with "Couldn't
    open a GBM device", which drops back to Ly.

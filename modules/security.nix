@@ -84,6 +84,16 @@
         {
           groups = ["wheel"];
           keepEnv = true;
+          # keepEnv would otherwise hand root mick's XDG base dirs, so root's
+          # nix (nixos-rebuild) uses ~/.local/cache/nix and fails or leaves
+          # root-owned files there. Strip them so root falls back to /root.
+          setEnv = [
+            "-XDG_CACHE_HOME"
+            "-XDG_CONFIG_HOME"
+            "-XDG_DATA_HOME"
+            "-XDG_STATE_HOME"
+            "-XDG_BIN_HOME"
+          ];
           noPass = true;
         }
       ];

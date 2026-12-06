@@ -98,6 +98,7 @@ in {
     bolt-launcher
     direwolf
     inputs.claude-desktop.packages.${pkgs.stdenv.hostPlatform.system}.claude-desktop
+    claude-code
     codex
     chirp
     cutecom

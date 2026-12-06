@@ -202,7 +202,10 @@ SSH should not be expected on port 22 for these NixOS hosts.
 
 Security/authentication:
 
-- Enables `doas` with passwordless `wheel`.
+- Enables `doas` with passwordless `wheel`. The rule uses `keepenv` but strips
+  `XDG_CACHE_HOME`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` and
+  `XDG_BIN_HOME` via `setEnv = ["-…"]`, so root's Nix uses `/root` instead of
+  mick's cache (see Known Sharp Edges).
 - Disables sudo.
 - Enables `pcscd` and YubiKey/U2F packages.
 - Enables GNOME Keyring as the desktop Secret Service (`org.freedesktop.secrets`).
@@ -648,6 +651,9 @@ Notable tools:
   but nixpkgs dropped it upstream (short-lived non-LTS release, no longer built
   or available as a Temurin binary); `jdk21` (current LTS) stands in for it.
 - JetBrains: Rider.
+- AI CLIs: `claude-code` (the `claude` CLI) and `codex`, both from nixpkgs
+  in `home/programs/packages.nix`. Self-updates do not apply; versions move
+  with `nix flake update`.
 - Gaming/Wine: Steam, Heroic Games Launcher, Bolt Launcher,
   `wineWow64Packages.stableFull`, `winetricks`, and controller diagnostics
   through `evtest`/`jstest-gtk`.
@@ -808,7 +814,10 @@ cannot build it.
 - Never let root run Nix commands with `HOME=/home/mick`. That leaves
   root-owned files in `~/.local/cache/nix`, and `nix flake update` as mick then
   fails with "repository path … is not owned by current user". Fix it with
-  `doas chown -R mick:users ~/.local/cache/nix`.
+  `doas chown -R mick:users ~/.local/cache/nix`. `doas` resets `HOME`, but
+  `keepenv` used to pass mick's `XDG_CACHE_HOME` through, so a plain
+  `doas nixos-rebuild` hit this (2026-12-05). The doas rule in
+  `modules/security.nix` now strips the XDG base-dir variables.
 - `nixos-rebuild switch` over SSH can cut its own connection by restarting
   sshd/Tailscale mid-activation. Over SSH use `boot` and reboot, or run the
   switch inside `tmux`. Locally, `switch` is the normal command.
